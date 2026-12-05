@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.24] - 2026-12-05
+
+### Changed
+- shosoin: the bundled constitution seed is replaced by its 2026-12-05 revision — seven values instead of five, with a new one on calling a field's things by the field's own names, and the agent it addresses is now called the AI; the stray sentence about emoji is gone from the body, as the seed's preamble already said it was
+
 ## [1.4.23] - 2026-11-16
 
 ### Changed
