@@ -66,6 +66,6 @@ Some knowledge belongs to a home the shelves do not own:
 
 Most real files are mixtures: a README that is one-third face, one-third setup manual, one-third design essay. Classify per section. Propose a split only when the misplaced portion is substantial enough that a stranger would look for it in the wrong place; a single stray sentence is fixed by moving the sentence, not by ceremony.
 
-## The audit's standard of evidence
+## The standard of evidence for placement
 
-Every finding in an audit names the file, quotes or precisely describes the misplaced content, states which question above it failed, and proposes the destination. A finding that cannot cite its evidence is an opinion, and opinions do not move books.
+Every placement finding names the file, quotes or precisely describes the misplaced content, states which question above it failed, and proposes the destination. A finding that cannot cite its evidence is an opinion, and opinions do not move books.

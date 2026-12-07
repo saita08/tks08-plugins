@@ -6,13 +6,13 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit
 
 # Shosoin Setup
 
-Stand up the shelving structure in a project that lacks it. Setup is for shelves that do not exist yet; if the project already has a substantial documentation tree, stop and recommend `/shosoin:audit` instead — reorganizing existing knowledge without a diagnosis loses it.
+Stand up the shelving structure in a project that lacks it. Setup is for shelves that do not exist yet; if the project already has a substantial documentation tree, stop and recommend `/shosoin:tidy` instead — reorganizing existing knowledge without a diagnosis loses it.
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/shelving-contract/references/contract.md` for what each shelf holds and `${CLAUDE_PLUGIN_ROOT}/skills/shelving-contract/references/templates.md` for the skeletons and the guarantees. Fill every template from what the repository actually shows — its code, its configs, its git history. Do not invent facts to make a template look complete, and delete template sections that have nothing true to hold.
 
 ## Step 1 — Survey before building
 
-Read the repository: what it is, what stack it runs, what documentation already exists, and what language its documentation speaks — every file setup creates is written in that language, except CLAUDE.md, which is always written in English as the templates reference explains. An existing README is inherited, not replaced — the documentation map is appended to it. An existing CLAUDE.md is likewise inherited; if it mixes values with structure or history, disentangling it is an audit's job, not a setup's. A handful of existing documents can be adopted into the new structure as part of setup; report where each will live. More than a handful means this is an audit, not a setup.
+Read the repository: what it is, what stack it runs, what documentation already exists, and what language its documentation speaks — every file setup creates is written in that language, except CLAUDE.md, which is always written in English as the templates reference explains. An existing README is inherited, not replaced — the documentation map is appended to it. An existing CLAUDE.md is likewise inherited; if it mixes values with structure or history, disentangling it is tidy's job, not a setup's. A handful of existing documents can be adopted into the new structure as part of setup; report where each will live. More than a handful means this is a job for tidy, not setup.
 
 Ask the owner one question before building: is this project personal, or shared with collaborators? The answer decides how the constitution is seeded in Step 2 — a personal project whose owner already carries these values in their user-scope `~/.claude/CLAUDE.md` would load them twice, while a shared project needs the full seed in the repository because collaborators do not share anyone's user scope.
 

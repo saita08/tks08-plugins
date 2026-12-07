@@ -137,7 +137,7 @@
     {
       "name": "shosoin",
       "source": "./plugins/shosoin",
-      "description": "Shelve every document into its proper home — CLAUDE.md, README, docs/, project skills, adr/, references/, notes/ — inspect each one's content against reality, and reorganize on approval or bootstrap the structure, constitution seed and the guarantees that close private memory, keep attribution accurate, and keep emoji out of files included, in a new project."
+      "description": "Shelve every document into its proper home — CLAUDE.md, README, docs/, project skills, adr/, references/, notes/ — inspect where each one lives and whether it is still true, fix what you approve, or bootstrap the structure, constitution seed and the guarantees that close private memory, keep attribution accurate, and keep emoji out of files included, in a new project."
     },
     {
       "name": "parallel-universe",

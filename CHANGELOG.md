@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.25] - 2026-12-07
+
+### Changed
+- shosoin: **Breaking** — `/shosoin:audit` is renamed `/shosoin:tidy`. `/shosoin:inspect` and `/shosoin:tidy` now run the same examination — whether each document sits on its proper shelf and whether what it says is still true — so neither misses what the other would catch. `/shosoin:inspect` only reports and changes nothing; `/shosoin:tidy` reports and fixes what you approve, including the fixes `/shosoin:inspect` used to offer
+- shosoin: the examination compares what setup planted — the constitution body, orientation block and contract section in CLAUDE.md, the three contract skills, the three hook scripts — with what the plugin ships now, and asks you whether each difference is intended; a replaced constitution seed no longer goes unnoticed
+
 ## [1.4.24] - 2026-12-05
 
 ### Changed

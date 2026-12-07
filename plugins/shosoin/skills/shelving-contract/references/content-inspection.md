@@ -39,6 +39,17 @@ Extract what each step names — commands, scripts, paths, file names, other ski
 - Each section states a value general enough to guide unanticipated situations. A section that has decayed into a list of specific cases is drift, and the contract's own test applies: could several distinct rules still be derived from it?
 - Principles do not contradict each other, and none is contradicted by what the repository observably does. A value the codebase systematically violates is either a dead letter or a finding about the code — report it, do not judge which.
 
+### Planted copies — do they still match what shosoin ships?
+
+Setup plants copies of files this plugin ships, and the plugin moves on after they are planted. Compare each copy the project carries with the shipped file it came from:
+
+- The constitution body in CLAUDE.md against the body of `${CLAUDE_PLUGIN_ROOT}/skills/shelving-contract/references/default-constitution.md`, below its divider. A CLAUDE.md that carries no constitution body, because the owner keeps theirs in user scope, has nothing to compare; the project's own values appended after the body are not part of the comparison.
+- The orientation block and the shelving-contract section in CLAUDE.md against the ones in `templates.md`.
+- `shelve-knowledge`, `write-adr`, and `close-notes` in `.claude/skills/` against `${CLAUDE_PLUGIN_ROOT}/assets/skills/`. These were rendered into the project's language and phrasing when planted, so compare what they say and the steps they carry, not their wording.
+- The three hook scripts in `.claude/hooks/` against `${CLAUDE_PLUGIN_ROOT}/assets/hooks/`, byte for byte.
+
+A difference is reported as a question, not as staleness: name the copy, show the difference, and ask the owner whether it is intended. The planted copy is the owner's to amend, so the inspection does not guess whether the difference is the plugin moving on or the owner editing; the owner answers that in one look. When the owner asks for it, the copy is brought level with the shipped file — rendered again for a skill — and the owner's appended values and paths changed to fit the disk are kept.
+
 ### references/ — has the snapshot drifted?
 
 `references/` cannot be verified against the live system it snapshots — that is its documented weakness. What can be checked: whether the code's expectations still match the snapshot's shape. Column counts, field names, and index constants that appear in both code and reference data should agree. Where the code has moved past the snapshot, the snapshot is stale by proxy, and that is reportable evidence.
@@ -61,4 +72,4 @@ Whether the prose is well written, whether the design described is good, and whe
 
 ## Fixing
 
-Mechanical staleness — a renamed file, a moved path, a dead link, an index row — is offered as a fix the user can approve, executed with the same one-act discipline as any structure change. Substantive staleness — a page describing an architecture that no longer exists — is reported as writing work with a proposed owner, because rewriting knowledge requires knowledge, and inventing it to close a finding would replace stale truth with fresh fiction.
+Inspection reports; `/shosoin:tidy` fixes. Mechanical staleness — a renamed file, a moved path, a dead link, an index row — is offered as a fix the user can approve, executed with the same one-act discipline as any structure change. Substantive staleness — a page describing an architecture that no longer exists — is reported as writing work with a proposed owner, because rewriting knowledge requires knowledge, and inventing it to close a finding would replace stale truth with fresh fiction.
