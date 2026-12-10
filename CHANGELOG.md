@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.26] - 2026-12-10
+
+### Fixed
+- shosoin: the CLAUDE.md that `/shosoin:setup` writes no longer tells Claude to read `adr/` before every change; it starts from `docs/README.md` and opens `adr/` only when a question of why arises, as the contract already said. In a project set up earlier, `/shosoin:inspect` and `/shosoin:tidy` show the old sentence as a difference from what shosoin ships and ask whether to replace it
+
 ## [1.4.25] - 2026-12-07
 
 ### Changed

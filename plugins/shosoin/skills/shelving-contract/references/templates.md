@@ -46,8 +46,8 @@ This document explains the values and reasoning that should guide work in this
 repository. It does not describe structure, commands, or data formats — those live
 in `docs/`; the history of why each choice was made lives in `adr/`.
 
-Before implementing, read [docs/README.md](docs/README.md) for the current state
-and [adr/README.md](adr/README.md) for the decision history.
+Before implementing, start from [docs/README.md](docs/README.md). Open
+[adr/README.md](adr/README.md) only when a question of why arises.
 ```
 
 The load-bearing contract section, placed last:
