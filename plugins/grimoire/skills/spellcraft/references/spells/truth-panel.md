@@ -84,6 +84,7 @@ const verdict = await agent(
 );
 
 log(`Verdict: ${verdict?.holds ? 'holds' : 'fails'} — ${verdict?.deciding_reason ?? ''}`);
+return { verdict, panel };
 ```
 
 The verdict weighs rather than averages, and that distinction is the spell's spine. A claim is not sound because most judges liked it; it is unsound the moment one lens finds a real break the others could not see. The panel exists precisely to let a single well-aimed objection outvote a comfortable majority, which is what makes it adversarial rather than a poll.

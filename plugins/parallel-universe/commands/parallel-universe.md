@@ -25,13 +25,13 @@ The script's shape:
 - `export const meta` with the three phases declared as pure literals: Generate, Judge, Synthesize.
 - **Generate**: N calls to `agent(prompt, { label, phase, isolation: 'worktree' })`, run under `parallel([...])` so the barrier waits for all of them. Each attempt gets a different angle injected into its prompt — draw the angles in order from `references/diversity-angles.md` (minimal-first, robustness-first, performance-first, UX-first, convention-breaking). Each worker is told the task and its angle, and is never told the others exist. Worktree isolation is required here because the attempts write files in parallel and must not collide.
 - **Judge**: three `agent()` calls, each a judge reading all N attempts through one lens (correctness, simplicity, intent-fit), each returning a structured score via a `schema`. The schema's top level must be an `object` — wrap any array as `{ "items": [...] }`, or the API rejects it and the judge returns nothing.
-- **Synthesize**: one `agent()` call that takes the winning attempt as the base and proposes grafting the best specific moves from the runners-up onto it.
+- **Synthesize**: one `agent()` call that receives the scores and the full text of every attempt, picks the winner as the base, and proposes grafting the best specific moves from the runners-up onto it. The script ends by returning the scores, the synthesis and the attempts, because only what it returns reaches your report.
 
 Keep the worker prompts pointed at producing a real diff in their worktree, not a description of one. Scale N down from the requested count if `budget.remaining()` is thin, and log that you did.
 
 ## Step 3 — Run it and report
 
-Run the script with the Workflow tool, passing it inline as `script`. When it finishes, report to the user, and only report — nothing lands in their working tree yet:
+Run the script with the Workflow tool, passing it inline as `script` together with `args` as a JSON object, `{ "task": <the task with any clarifications>, "n": <the settled count> }`, which the script reads. When it finishes, report to the user, and only report — nothing lands in their working tree yet:
 
 - a short diff summary of the winning universe, named by its worktree,
 - the judging table: each attempt scored by each lens, so the user sees not just who won but why and how close it was,

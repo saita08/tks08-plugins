@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.27] - 2026-12-22
+
+### Removed
+- broad-review: **Breaking** — the plugin is removed from the marketplace. Claude Code's own `/code-review` now does this job: put your coding standards in a `REVIEW.md` at the root of your repository, and it follows them from Claude Code 2.1.333 on. The eleven criteria the plugin carried live on in the `REVIEW.md` that 4ldk ships, and `/parallel-fix` with no arguments writes the findings to a file in `notes/` before it fixes and commits them. For a report alone, ask for the file in the same message as `/code-review`. The per-file comment drafts are gone; `/code-review --comment` posts comments on the pull request instead
+
+### Changed
+- 4ldk: `/4ldk:scaffold` also writes a `REVIEW.md`, so `/code-review` checks every change against the architecture's rules and a set of code criteria; an existing `REVIEW.md` keeps its text and gains only the sections it lacks. It takes effect once merged to the default branch
+- 4ldk: `/4ldk:check` also reports where the project's `REVIEW.md` has fallen behind the shipped rules
+- parallel-fix: `/parallel-fix` with no arguments no longer asks you to paste the feedback — it takes the findings of the latest `/code-review` in the conversation, or runs one, and writes them to `notes/code-review-<branch>.md` before fixing
+- shikigami: `/shikigami:summon` registers a familiar as a local scheduled task of the Claude desktop app, which keeps running after the session closes and can write its report on your machine; from a terminal it hands you the prompt and schedule to register. It no longer uses `/schedule`, whose cloud runs cannot reach the reports, and uses `CronCreate` only if you accept that the familiar ends with the session
+- mission-control: the Slack notice now arrives after every response instead of only the first one in a session
+
+### Fixed
+- mission-control: the guidance for a scheduled morning briefing points to the desktop app's local scheduled tasks or a system cron; `/schedule` runs in the cloud, where your settings file and `gh` login do not exist
+- goal-architect: `/goal` advice reflects current behavior — a goal can also end as impossible, and evaluation waits while background work is running
+- parallel-fix: when a commit has swept in another teammate's files and later commits sit on top of it, the recovery now runs without an interactive editor, which Claude Code does not have
+- parallel-fix: before starting, it asks about uncommitted changes in the files it will fix, which could end up in a teammate's commit
+- parallel-fix: calling it again with no arguments resumes an interrupted run instead of starting a new review
+- parallel-fix: teammates no longer edit a file assigned to someone else, which could put one teammate's changes into another's commit
+- parallel-universe: the synthesis now reads the attempts themselves instead of only their scores, a failed attempt no longer renames the others, and the task and count reach the script
+- grimoire: the bundled spells receive their target and return their results, so `/grimoire:cast` can report them; `great-migration` verifies the converted file in its worktree instead of the untouched original, and names targets whose agent failed; `exhaustive-audit` says when its reviewers failed instead of reporting a clean target
+- dogfood-lab: `/dogfood-lab:report` counts plugin skills that were used, which it could list as never fired, shows uses under a short name separately, and lists each component once when several versions of a plugin are cached
+- constitution-gardener: a session that could not be read is reported and retried by the next `/constitution-gardener:harvest`, a few times at most, instead of counting as free of friction
+- constitution-gardener: the session limit you pass to `/constitution-gardener:harvest` takes effect
+- idea-forge: a session that could not be read is reported and tried again by the next `/idea-forge:dig`, a few times at most, instead of counting as read
+- constitution-gardener, idea-forge: long sessions no longer fail because of the operating system's limit on argument length
+- idea-forge: the session limit you pass to `/idea-forge:dig` takes effect
+- shosoin: `/shosoin:inspect` and `/shosoin:tidy` no longer have grounds to flag the `close-notes` skill that setup installs — only a procedure that cannot be taken back has to wait for a person to call it; `close-notes` now marks the notes git does not track before you approve their deletion
+- shosoin: the contract no longer says in one place that procedures live in `docs/`; they live in `.claude/skills/`
+- adventurer: the top rank covers all 22 achievements; it stopped at 20
+
 ## [1.4.26] - 2026-12-10
 
 ### Fixed

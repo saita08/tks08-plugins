@@ -21,7 +21,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/forge-candidate/references/fit-criteria.md` b
 Run the stats script. It reads `history.jsonl` from the cursor forward and `stats-cache.json` in full (it is small and pre-aggregated), and prints command frequencies, prompt-shape clusters, and the usage rhythm as JSON.
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/commands/dig-stats.sh" ${ARGUMENTS:-}
+bash "${CLAUDE_PLUGIN_ROOT}/commands/dig-stats.sh"
 ```
 
 It prints `{"command_freq":{...}, "prompt_shapes":[...], "rhythm":{...}, "history_new_lines":N, "cursor_exists":bool}`. `command_freq` counts slash-command usage; `prompt_shapes` clusters recurring non-command prompt skeletons; `rhythm` summarizes the daily/hourly activity from stats-cache. These are the frequency and rhythm strata.
@@ -31,10 +31,10 @@ It prints `{"command_freq":{...}, "prompt_shapes":[...], "rhythm":{...}, "histor
 Run the transcript sampler. It selects transcripts newer than the cursor (capped), and for each asks a lightweight `claude -p` call to spot recurring manual procedures or hand-run sequences — work that looks like it wants automation.
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/commands/dig-transcripts.sh" ${ARGUMENTS:-}
+bash "${CLAUDE_PLUGIN_ROOT}/commands/dig-transcripts.sh" "$ARGUMENTS"
 ```
 
-It prints `{"manual_work":[{"pattern","evidence","project"}...], "sampled":N}`. Each `manual_work` item is a recurring hand-run pattern one session surfaced. Run bounded and synchronously — the sampler enforces the cap and the recursion guard internally.
+It prints `{"manual_work":[{"pattern","evidence","project"}...], "sampled":N, "failed":[paths], "gave_up":[paths]}`. `failed` lists sessions that could not be read and go back for the next dig; `gave_up` lists those that kept failing and will not be tried again. Each `manual_work` item is a recurring hand-run pattern one session surfaced. Run bounded and synchronously — the sampler enforces the cap and the recursion guard internally.
 
 ### 3. Enumerate what the user already has
 
@@ -64,6 +64,8 @@ bash "${CLAUDE_PLUGIN_ROOT}/commands/dig-commit.sh"
 Then present the surviving candidates, richest evidence first, as your final message. For each: what the automation would be, which strata's evidence supports it (with the concrete counts/quotes), the plugin parts it would likely need, and one line on why it is not already covered by what the user has.
 
 Close by pointing the user to the next step: to actually build a candidate, hand it to `pluginize` (if it is live in current work) or `/plugin-dev:create-plugin` (to build it in dialogue). The forge proposes; it does not build.
+
+If `failed` or `gave_up` is not empty, say how many sessions could not be read, and name the ones given up. When none could be read, report that instead of an empty result.
 
 If nothing survived, say so plainly. A dig that surfaces no candidate means either the history is still shallow or the user's automations already cover their patterns — both are fine outcomes. Do not manufacture a weak candidate to have something to show.
 

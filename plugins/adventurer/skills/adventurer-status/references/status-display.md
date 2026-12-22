@@ -13,9 +13,9 @@ defined. It is flavor derived honestly from the count — nothing more.
 - 5–9: "冒険者" (Adventurer)
 - 10–14: "熟練の冒険者" (Veteran Adventurer)
 - 15–18: "英雄" (Hero)
-- 19–20: "伝説" (Legend)
+- 19–22: "伝説" (Legend)
 
-State the rank with the raw count beside it, e.g. `伝説 (19/20 解除)`. Never
+State the rank with the raw count beside it, e.g. `伝説 (19/22 解除)`. Never
 imply a rank the count does not support.
 
 ## The status card

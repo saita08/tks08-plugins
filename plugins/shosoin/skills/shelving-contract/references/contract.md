@@ -26,7 +26,7 @@ Holds the present: architecture as it stands, directory structure, data contract
 
 Holds what is carried out: anything with a moment it begins and an order to follow — writing a decision record, cutting a release, renaming a module, closing a task. A procedure is written down because it is already known to repeat; nobody records the steps of a thing done once. What repeats should arrive when its moment comes rather than wait to be fetched, and a skill is the form that does this: its description is in front of Claude in every session, its body loads only when the moment matches, and a person can call it by name. The selective loading the other shelves reach through indexes is built into this one.
 
-A skill holds the steps and nothing else. The rule the steps serve stays on its `docs/` page and the reason stays in its ADR, linked from the skill, never restated in it — a procedure that explains itself at length has become a second copy of a convention. A procedure with side effects — one that publishes, deletes, or sends — sets `disable-model-invocation: true`, so that the moment it runs is chosen by a person and never inferred.
+A skill holds the steps and nothing else. The rule the steps serve stays on its `docs/` page and the reason stays in its ADR, linked from the skill, never restated in it — a procedure that explains itself at length has become a second copy of a convention. A procedure whose effect cannot be taken back — one that publishes, sends, or otherwise reaches outside the working tree, or deletes what git cannot restore — sets `disable-model-invocation: true`, so that the moment it runs is chosen by a person and never inferred. A deletion inside the working tree whose steps show the owner the list and wait for approval, as `close-notes` does, is already chosen by a person, so that procedure may start on its own.
 
 The description states what the procedure does and the moment it begins, in the third person, with the phrases people actually use for that moment. The body is written in the project's documentation language, because people read it too. These skills are the project's own: they live in its repository, work for every contributor, and owe nothing to any plugin being installed.
 
@@ -54,7 +54,7 @@ Because everything here is destined to disappear, the durable shelves never link
 
 ## The entrance: README.md (repository root)
 
-The project's face for someone who just arrived: what this is, why it exists, the one-paragraph shape of how it works, and the map of the shelves with links into each. Quickstart commands may appear here; full procedures live in `docs/`. The README points inward; it does not duplicate what the shelves hold.
+The project's face for someone who just arrived: what this is, why it exists, the one-paragraph shape of how it works, and the map of the shelves with links into each. Quickstart commands may appear here; full procedures live in `.claude/skills/`. The README points inward; it does not duplicate what the shelves hold.
 
 ## The language of the shelves
 

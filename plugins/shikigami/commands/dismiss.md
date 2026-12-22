@@ -16,8 +16,11 @@ Read `~/.claude/shikigami/register.md` and locate the shikigami named in `$ARGUM
 
 Read the shikigami's scheduler handle from its register entry.
 
-- If it holds a scheduler job id or handle, remove that firing. Find the scheduler's deletion tool with `ToolSearch` — query for `cron` and for `schedule` — and use it to cancel the job by its handle. Confirm the removal succeeded.
-- If the shikigami is recorded as **dormant** (it was never registered with a reachable scheduler, only handed off for manual registration), there is nothing for this command to cancel. Tell the user plainly that if they registered it by hand with some other scheduler, they must remove it there themselves — this command cannot reach a scheduler it never wrote to.
+- If a local scheduled task of the desktop app holds it, find the app's tools with `ToolSearch` (query `scheduled task`), and delete the task, or pause it when there is no tool that deletes. When the tools are not here, as in a terminal session, ask the user to delete it on the app's **Scheduled** page, and leave the register alone until they say it is gone. Deleting a task leaves its folder in `~/.claude/scheduled-tasks/`; mention it rather than removing it.
+- If `CronCreate` holds it, cancel it with `CronDelete` by its job id. When `CronList` does not show the job, it belonged to another session: it fires only while that session is open, so it can only be dismissed there. Strike the entry here once that session is closed for good or 30 days have passed since the job was created; otherwise keep it and tell the user which session to use.
+- If its entry names anything else, such as a cloud routine made with `/schedule` by an earlier version of this plugin or a crontab line the user added, find a tool that deletes it with `ToolSearch`, or tell the user where to remove it themselves. Keep the register entry until it is gone.
+- Confirm the removal succeeded before going on.
+- If the shikigami is recorded as **dormant** (it was never registered with a reachable scheduler, only handed off for manual registration), ask whether the user registered it by hand since. If they did, treat it as held by that scheduler and follow the matching case above. If they did not, there is nothing to cancel.
 
 ## Step 3 — Strike it from the register
 

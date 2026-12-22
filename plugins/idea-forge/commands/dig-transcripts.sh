@@ -9,6 +9,11 @@
 # "sampled_transcripts" and the batch is staged into "pending_transcripts" for
 # dig-commit.sh. Reading everything each run would be a bug: transcripts reach
 # hundreds of megabytes.
+#
+# A transcript that could not be read is taken back out of the staged batch, so
+# the next dig selects it again. After three failures it is given up on, so that
+# it cannot hold a slot in every batch. When the whole batch failed, the cause is
+# more likely a login, a limit or the network, so that counts a third as much.
 
 set -euo pipefail
 
@@ -17,7 +22,7 @@ set -euo pipefail
 # hooks. The guard variable is inherited by the child, so a nested idea-forge
 # sampling exits immediately.
 if [ -n "${IDEA_FORGE_GUARD:-}" ]; then
-  printf '{"manual_work":[],"sampled":0}\n'
+  printf '{"manual_work":[],"sampled":0,"failed":[],"gave_up":[]}\n'
   exit 0
 fi
 
@@ -81,6 +86,7 @@ PY
 
 manual_json="[]"
 sampled_count=0
+failed_paths=()
 
 if [ -n "$batch" ]; then
   # Accumulate findings across the sampled transcripts.
@@ -98,7 +104,6 @@ if [ -n "$batch" ]; then
   while IFS= read -r tpath; do
     [ -n "$tpath" ] || continue
     [ -f "$tpath" ] || continue
-    sampled_count=$((sampled_count + 1))
     project="$(basename "$(dirname "$tpath")")"
 
     turns="$(
@@ -107,7 +112,7 @@ import sys, json
 path = sys.argv[1]
 out = []
 try:
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
             if not line:
@@ -116,11 +121,15 @@ try:
                 d = json.loads(line)
             except Exception:
                 continue
+            if not isinstance(d, dict):
+                continue
             if d.get("type") not in ("user", "assistant"):
                 continue
             if d.get("isMeta"):
                 continue
-            msg = d.get("message", {}) or {}
+            msg = d.get("message")
+            if not isinstance(msg, dict):
+                continue
             content = msg.get("content")
             text = ""
             if isinstance(content, str):
@@ -128,7 +137,7 @@ try:
             elif isinstance(content, list):
                 for b in content:
                     if isinstance(b, dict) and b.get("type") == "text":
-                        text += b.get("text", "")
+                        text += b.get("text") or ""
             text = " ".join(text.split())
             if not text:
                 continue
@@ -138,12 +147,13 @@ try:
                 text = text[:1000]
             out.append(f'{d.get("type")}: {text}')
 except Exception:
-    pass
+    sys.exit(1)
 print("\n".join(out[-100:]))
 PY
-    )"
+    )" || { failed_paths+=("$tpath"); continue; }
 
-    [ -n "$turns" ] || continue
+    # Read, and nothing was said in it.
+    [ -n "$turns" ] || { sampled_count=$((sampled_count + 1)); continue; }
 
     prompt="You are reading one Claude Code session for RECURRING MANUAL WORK — hand-run procedures or step sequences the user drove manually that look like they want automation. Report only patterns with a repeatable shape, not one-off tasks.
 
@@ -166,9 +176,10 @@ $turns"
     # the session it runs in gets no tools at all (--tools "") and no MCP servers
     # (--strict-mcp-config with no --mcp-config, which also keeps plugin MCP
     # servers out). Allowing nothing is the design because a deny-list cannot name
-    # tools it does not know about.
+    # tools it does not know about. The prompt goes in on stdin because a long
+    # session exceeds the size limit of a single command-line argument.
     result_json="$(
-      IDEA_FORGE_GUARD=1 claude -p "$prompt" \
+      printf '%s' "$prompt" | IDEA_FORGE_GUARD=1 claude -p \
         --model haiku \
         --json-schema "$schema" \
         --output-format json \
@@ -177,7 +188,7 @@ $turns"
         2>/dev/null || true
     )"
 
-    [ -n "$result_json" ] || continue
+    [ -n "$result_json" ] || { failed_paths+=("$tpath"); continue; }
 
     items="$(
       printf '%s' "$result_json" | python3 -c '
@@ -186,11 +197,11 @@ project = sys.argv[1]
 try:
     d = json.load(sys.stdin)
 except Exception:
-    print(""); sys.exit(0)
-so = d.get("structured_output") or {}
+    sys.exit(1)
+so = d.get("structured_output") if isinstance(d, dict) else None
 events = so.get("patterns") if isinstance(so, dict) else None
 if not isinstance(events, list):
-    print(""); sys.exit(0)
+    sys.exit(1)
 out = []
 for e in events:
     if not isinstance(e, dict):
@@ -202,7 +213,8 @@ for e in events:
     }))
 print("\n".join(out))
 ' "$project"
-    )"
+    )" || { failed_paths+=("$tpath"); continue; }
+    sampled_count=$((sampled_count + 1))
 
     while IFS= read -r item; do
       [ -n "$item" ] || continue
@@ -220,7 +232,32 @@ print("\n".join(out))
 fi
 
 python3 -c '
-import sys, json
+import json, os, sys
 manual = json.loads(sys.argv[1]) if sys.argv[1] else []
-print(json.dumps({"manual_work": manual, "sampled": int(sys.argv[2])}))
-' "$manual_json" "$sampled_count"
+sampled, state_file, failed = int(sys.argv[2]), sys.argv[3], sys.argv[4:]
+GIVE_UP_AT = 9  # a failure weighs 3, or 1 when the whole batch failed
+gave_up = []
+try:
+    with open(state_file, encoding="utf-8") as f:
+        state = json.load(f)
+    pending = state.get("pending_transcripts", {})
+    before = state.get("failed_attempts", {})
+    # A transcript in this batch that did not fail starts over at zero.
+    attempts = {p: n for p, n in before.items() if p not in pending}
+    outage = bool(pending) and all(p in failed for p in pending)
+    for path in failed:
+        n = before.get(path, 0) + (1 if outage else 3)
+        if n < GIVE_UP_AT:
+            attempts[path] = n
+            pending.pop(path, None)
+        else:
+            gave_up.append(path)
+    state["failed_attempts"] = attempts
+    tmp = state_file + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
+    os.replace(tmp, state_file)
+except Exception:
+    pass
+print(json.dumps({"manual_work": manual, "sampled": sampled, "failed": [p for p in failed if p not in gave_up], "gave_up": gave_up}))
+' "$manual_json" "$sampled_count" "$state_file" ${failed_paths[@]+"${failed_paths[@]}"}

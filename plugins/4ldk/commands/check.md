@@ -1,5 +1,5 @@
 ---
-description: Inspect a project that follows the standard architecture for violations — imports that point outward, entry points calling each other, fetch outside views/api, parts that know the domain, misplaced logic — and report each with its evidence, without fixing anything.
+description: Inspect a project that follows the standard architecture for violations — imports that point outward, entry points calling each other, fetch outside views/api, parts that know the domain, misplaced logic — and for a REVIEW.md that has fallen behind the rules, and report each with its evidence, without fixing anything.
 argument-hint: "[path or layer to check (defaults to the whole project)]"
 allowed-tools: Read, Glob, Grep
 ---
@@ -45,9 +45,13 @@ These need reading, not matching. Report them separately from the mechanical fin
 - A part in `views/parts/` that carries the product's name or domain vocabulary in its name, props or text, even without importing models.
 - Something in `lib/` that carries a layer's knowledge and would have passed one of the layer checkpoints.
 
-## Step 4 — Report, do not fix
+## Step 4 — Check the review rules
 
-Present a short report: the layer map as found, then the mechanical violations, then the judgment findings, then the departures already recorded in the adoption note. Each finding gives the file and line, the import or code that shows it, the rule it breaks, and in one sentence which change it lets propagate. Group repeated instances of one cause together; a pattern is reported as a pattern, not as forty lines. If nothing was found, say which checks ran and that they passed.
+`/code-review` checks each change against the copy of the rules in the project's `REVIEW.md`, and a copy goes stale without anyone noticing. When the check covers the whole project, read the `REVIEW.md` at the repository root and compare it with `${CLAUDE_PLUGIN_ROOT}/assets/REVIEW.md` by meaning, not by wording: the owner may have translated it, reordered it or added rules, and none of that is a finding. Report a rule the shipped file has and the copy lacks, and a rule in the copy that contradicts `architecture.md`. Paths renamed to this project's source root are not a difference, and neither is a missing line about `views/` in a project that has none. When there is no `REVIEW.md`, say so in one line and name `/4ldk:scaffold`, which writes it.
+
+## Step 5 — Report, do not fix
+
+Present a short report: the layer map as found, then the mechanical violations, then the judgment findings, then the departures already recorded in the adoption note, then how `REVIEW.md` differs from the shipped rules. Each finding gives the file and line, the import or code that shows it, the rule it breaks, and in one sentence which change it lets propagate. Group repeated instances of one cause together; a pattern is reported as a pattern, not as forty lines. If nothing was found, say which checks ran and that they passed.
 
 Then stop. Do not edit, move or rename anything. Acting on the report is a separate step the owner directs.
 

@@ -92,6 +92,7 @@ const report = await agent(
 );
 
 log('Survey complete.');
+return { report };
 ```
 
 The three stages are not decoration — each earns its place. The scan is wide and cheap so nothing is missed. The deepening is selective, spending the expensive close reads only on the facets the scan flagged, so budget goes where the substance is. And the synthesis is a real stitch rather than a staple: its whole job is to find the connections and contradictions across facets that no single facet's investigator was positioned to see.

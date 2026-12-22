@@ -3,10 +3,10 @@
 #
 # Runs on Stop. When a Slack webhook is configured — either the SLACK_WEBHOOK_URL
 # environment variable or a `webhook:` line in .claude/mission-control.local.md —
-# it extracts the gist of the session's final assistant message from the
-# transcript and posts it to Slack. When no webhook is configured it prints
-# nothing and exits 0: this marketplace runs many hooks at once, so an
-# unconfigured hook must be invisible, never a source of noise or errors.
+# it extracts the gist of the response Claude just finished and posts it to
+# Slack. When no webhook is configured it prints nothing and exits 0: this
+# marketplace runs many hooks at once, so an unconfigured hook must be
+# invisible, never a source of noise or errors.
 #
 # Sending to Slack is a side effect on the outside world, so it is strictly
 # opt-in: absent explicit configuration, this hook does nothing at all.
@@ -29,9 +29,6 @@ except Exception:
 transcript_path="$(printf '%s\n' "$parsed" | sed -n 1p)"
 session_id="$(printf '%s\n' "$parsed" | sed -n 2p)"
 cwd="$(printf '%s\n' "$parsed" | sed -n 3p)"
-
-[ -n "$transcript_path" ] || exit 0
-[ -f "$transcript_path" ] || exit 0
 
 # --- Resolve the webhook (env first, then project .local.md) ----------------
 # The environment variable wins so a machine-wide default can be set once. The
@@ -74,28 +71,23 @@ fi
 # No webhook configured -> stay silent. This is the common, correct case.
 [ -n "$webhook" ] || exit 0
 
-# --- One post per session --------------------------------------------------
-# A Stop hook can fire more than once in a session (continuation, subagent
-# boundaries). The webhook is an external side effect, so guard against a
-# double post with a per-session marker.
-state_dir="${TMPDIR:-/tmp}/mission-control-state-$(id -u)"
-marker="$state_dir/notified-${session_id:-unknown}"
-if [ -n "$session_id" ] && [ -e "$marker" ]; then
-  exit 0
-fi
-
 # --- Extract the gist of the final assistant message -----------------------
-# The value of a completion notice is *what* completed. Pull the last assistant
-# turn's text: a few leading lines for the gist, plus any line that reads like a
-# result/summary marker so the outcome travels with the notice.
+# The value of a completion notice is *what* completed. Take the final message's
+# text: a few leading lines for the gist, plus any line that reads like a
+# result/summary marker so the outcome travels with the notice. The hook input
+# carries that message; the transcript can lag behind it when Stop fires, so it
+# is read only when the input has no message.
 gist="$(
-  python3 - "$transcript_path" <<'PY'
-import sys, json
+  python3 - "$transcript_path" 3<<<"$input" <<'PY'
+import os, sys, json
 
 path = sys.argv[1]
-last_text = ""
 try:
-    with open(path, encoding="utf-8") as f:
+    last_text = (json.load(os.fdopen(3, encoding="utf-8")).get("last_assistant_message") or "").strip()
+except Exception:
+    last_text = ""
+try:
+    with open(path if not last_text else os.devnull, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line:
@@ -159,6 +151,19 @@ PY
 # --- Build a project label -------------------------------------------------
 project="$(basename "${cwd:-session}" 2>/dev/null || echo session)"
 
+# --- Skip a repeat of the same notice --------------------------------------
+# Stop fires after every response, and each response is worth its own notice.
+# The same event can still arrive twice, for example when the hook is installed
+# twice. Both copies run at once, so each claims the notice with mkdir, which
+# only one can win. A claim lapses after a minute or two: later than that, it is
+# a new response with the same text.
+state_dir="${TMPDIR:-/tmp}/mission-control-state-$(id -u)"
+if [ -n "$session_id" ] && mkdir -p "$state_dir" 2>/dev/null; then
+  digest="$(printf '%s\n%s' "$input" "$gist" | cksum | tr ' ' '-')"
+  find "$state_dir" -mindepth 1 -maxdepth 1 -type d -mmin +1 -exec rmdir {} + 2>/dev/null || true
+  mkdir "$state_dir/$session_id-$digest" 2>/dev/null || exit 0
+fi
+
 # --- Post to Slack ---------------------------------------------------------
 # Compose the Slack payload with python's json so the message text is always
 # correctly escaped regardless of what the transcript contained.
@@ -167,17 +172,10 @@ payload="$(
 import sys, json
 project = sys.argv[1]
 gist = sys.argv[2]
-text = f":white_check_mark: *{project}* — session finished\n{gist}"
+text = f":white_check_mark: *{project}* — response finished\n{gist}"
 print(json.dumps({"text": text}))
 PY
 )"
-
-# Record the marker before sending so a slow or failing POST cannot lead to a
-# duplicate on a re-fire.
-if [ -n "$session_id" ]; then
-  mkdir -p "$state_dir" 2>/dev/null || true
-  : > "$marker" 2>/dev/null || true
-fi
 
 # Post quietly. Any failure (network, bad webhook) stays out of the
 # conversation: the notice is a convenience, not part of the user's task.

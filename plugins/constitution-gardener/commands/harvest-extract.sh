@@ -5,7 +5,8 @@
 # lightweight `claude -p` (Haiku) call to identify the moments where the user
 # corrected, rejected, or re-instructed Claude — each paired with the Claude
 # action that provoked it — and prints them as a JSON array. An empty array
-# means the session was frictionless.
+# means the session was frictionless. A failed extraction prints no array and
+# exits 1 with the reason on stderr, so it cannot pass for a frictionless one.
 #
 # The judgment criteria live in skills/draft-principle/references/
 # friction-taxonomy.md; this script carries the essence inline so it runs
@@ -23,8 +24,7 @@ if [ -n "${CONSTITUTION_GARDENER_GUARD:-}" ]; then
 fi
 
 transcript_path="${1:-}"
-[ -n "$transcript_path" ] || { printf '[]\n'; exit 0; }
-[ -f "$transcript_path" ] || { printf '[]\n'; exit 0; }
+[ -f "$transcript_path" ] || { echo "extraction failed: no transcript at '${transcript_path}'" >&2; exit 1; }
 
 # --- Build a compact user/assistant turn log -------------------------------
 # Injected slash-command expansions and skill bodies arrive as user turns
@@ -38,7 +38,7 @@ import sys, json
 path = sys.argv[1]
 out = []
 try:
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
             if not line:
@@ -47,11 +47,15 @@ try:
                 d = json.loads(line)
             except Exception:
                 continue
+            if not isinstance(d, dict):
+                continue
             if d.get("type") not in ("user", "assistant"):
                 continue
             if d.get("isMeta"):
                 continue
-            msg = d.get("message", {}) or {}
+            msg = d.get("message")
+            if not isinstance(msg, dict):
+                continue
             content = msg.get("content")
             text = ""
             if isinstance(content, str):
@@ -59,7 +63,7 @@ try:
             elif isinstance(content, list):
                 for b in content:
                     if isinstance(b, dict) and b.get("type") == "text":
-                        text += b.get("text", "")
+                        text += b.get("text") or ""
             text = " ".join(text.split())
             if not text:
                 continue
@@ -69,8 +73,8 @@ try:
             if len(text) > 1200:
                 text = text[:1200]
             out.append(f'{d.get("type")}: {text}')
-except Exception:
-    pass
+except Exception as e:
+    sys.exit(f"extraction failed: cannot read the transcript ({e})")
 
 # Keep a bounded window; friction is dense enough that the tail suffices and
 # the whole transcript would blow the budget.
@@ -116,9 +120,10 @@ $turns"
 # the session it runs in gets no tools at all (--tools "") and no MCP servers
 # (--strict-mcp-config with no --mcp-config, which also keeps plugin MCP
 # servers out). Allowing nothing is the design because a deny-list cannot name
-# tools it does not know about.
+# tools it does not know about. The prompt goes in on stdin because a long
+# session exceeds the size limit of a single command-line argument.
 result_json="$(
-  CONSTITUTION_GARDENER_GUARD=1 claude -p "$prompt" \
+  printf '%s' "$prompt" | CONSTITUTION_GARDENER_GUARD=1 claude -p \
     --model haiku \
     --json-schema "$schema" \
     --output-format json \
@@ -127,7 +132,7 @@ result_json="$(
     2>/dev/null || true
 )"
 
-[ -n "$result_json" ] || { printf '[]\n'; exit 0; }
+[ -n "$result_json" ] || { echo "extraction failed: claude -p returned nothing" >&2; exit 1; }
 
 # Pull the structured array out of the claude -p envelope and stamp each event
 # with the project it came from.
@@ -137,11 +142,11 @@ project = sys.argv[1]
 try:
     d = json.load(sys.stdin)
 except Exception:
-    print("[]"); sys.exit(0)
-so = d.get("structured_output") or {}
+    sys.exit("extraction failed: claude -p did not return JSON")
+so = d.get("structured_output") if isinstance(d, dict) else None
 events = so.get("events") if isinstance(so, dict) else None
 if not isinstance(events, list):
-    print("[]"); sys.exit(0)
+    sys.exit("extraction failed: claude -p returned no structured output")
 out = []
 for e in events:
     if not isinstance(e, dict):

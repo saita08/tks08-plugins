@@ -24,7 +24,7 @@ Extract the checkable claims: file paths, directory layouts, function and class 
 
 ### .claude/skills/ — can the steps still be carried out?
 
-Extract what each step names — commands, scripts, paths, file names, other skills — and verify each against the repository, exactly as for a `docs/` page, with the same three verdicts. A procedure is the most dangerous document to leave stale, because it is followed rather than read: a wrong path in a description is noticed, a wrong command in a step is run. Check also that a skill with steps that publish, delete, or send carries `disable-model-invocation: true`.
+Extract what each step names — commands, scripts, paths, file names, other skills — and verify each against the repository, exactly as for a `docs/` page, with the same three verdicts. A procedure is the most dangerous document to leave stale, because it is followed rather than read: a wrong path in a description is noticed, a wrong command in a step is run. Check also that a skill with steps that publish, send, or otherwise reach outside the working tree, or that delete what git cannot restore without the owner approving the list first, carries `disable-model-invocation: true`.
 
 ### adr/ — is the record still a record?
 

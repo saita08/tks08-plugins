@@ -21,7 +21,7 @@ Transcripts can reach hundreds of megabytes. This command must be incremental. T
 Run the selection script. It reads the cursor, lists transcript files newer than the cursor's high-water mark, caps the count, and prints the batch as JSON. The cap is the first argument to this command if given, otherwise the script's default.
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/commands/harvest-select.sh" ${ARGUMENTS:-}
+bash "${CLAUDE_PLUGIN_ROOT}/commands/harvest-select.sh" "$ARGUMENTS"
 ```
 
 The script prints a JSON object: `{"sessions": [{"path","project","mtime"}...], "cap": N, "cursor_exists": bool, "total_new": M}`. If `sessions` is empty, there is nothing new to mine — go straight to step 5 and celebrate the empty harvest. Do not invent work.
@@ -36,7 +36,7 @@ The extraction script wraps one session and enforces the recursion guard (a `cla
 bash "${CLAUDE_PLUGIN_ROOT}/commands/harvest-extract.sh" "<session-path>"
 ```
 
-It prints a JSON array of friction events: `[{"kind","user_quote","claude_action","project"}...]`, where `kind` is `correction`, `rejection`, or `rephrasing`. An empty array means that session was frictionless. Consult `friction-taxonomy.md` for what each kind means and how the extraction reasons; the script carries the essence inline so it runs without loading the file, but when you interpret the results, reason from the taxonomy.
+It prints a JSON array of friction events: `[{"kind","user_quote","claude_action","project"}...]`, where `kind` is `correction`, `rejection`, or `rephrasing`. An empty array means that session was frictionless. When the extraction itself fails, the script prints no array, says why on stderr and exits with a nonzero status: that session was not read, so note its path for step 5 and carry on with the rest. Consult `friction-taxonomy.md` for what each kind means and how the extraction reasons; the script carries the essence inline so it runs without loading the file, but when you interpret the results, reason from the taxonomy.
 
 Collect the events from every session into one pool.
 
@@ -65,9 +65,12 @@ Whether or not any proposal survived, advance the cursor so the next harvest sta
 bash "${CLAUDE_PLUGIN_ROOT}/commands/harvest-commit.sh"
 ```
 
+Pass the path of every session whose extraction failed as an argument, each in quotes. Those stay unread and are picked up by the next harvest. After three failures the script gives a session up and prints its path; tell the user which. A run in which every session failed counts only a third.
+
 Then report:
 
 - **If proposals survived**: present them (step 4). Add one line reminding the user that the decision to adopt is theirs — they can refine the wording with you, then paste it themselves; the gardener does not write to `CLAUDE.md`.
+- **If any extraction failed**: say how many sessions were not read, before anything else. When none could be read, report the failure and stop; there is no harvest to celebrate.
 - **If nothing survived**: celebrate it honestly. A harvest that finds no repeated friction means the constitution is doing its job — the same friction is not recurring. Say that plainly. Do not manufacture a weak candidate to have something to show. An empty harvest is the healthy outcome, not a failed one.
 
 ## Constraints

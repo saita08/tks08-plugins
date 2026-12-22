@@ -71,6 +71,7 @@ Do not use them for ids, seeds, or timestamps. Derive ids from `args` or from a 
 
 - `phase(title)` — mark the current phase for the progress display.
 - `log(msg)` — write a line to the run log; use it to record decisions like a scaled-down fan-out.
+- `return value` — end the script by returning everything the report needs. The caller receives only what the script returns; `log()` lines are progress, not results.
 - `args` — the input passed when the workflow was invoked.
 - `budget.total`, `budget.spent()`, `budget.remaining()` — the token budget. Check `remaining()` before committing to a large fan-out.
 

@@ -95,10 +95,14 @@ this stays a read-only local report unless the user has opted in to the channel.
 
 ## Running it every morning
 
-This command pairs naturally with a scheduler: point Claude Code's built-in
-`/schedule` (or any cron that runs `claude`) at `/mission-control:brief` to get
-the briefing each morning without asking. This plugin does not ship a scheduler
-of its own; it provides the briefing and leaves the timing to yours.
+This command pairs naturally with a scheduler that runs on the user's own
+machine, because it reads `.claude/mission-control.local.md` and the local `gh`
+login: a local scheduled task in the Claude desktop app, or a system cron that
+runs `cd <project> && claude -p "/mission-control:brief" > <file>`, with
+`<project>` the directory that holds the settings file. The redirect matters:
+nobody is there to approve the Slack post, so the file is where the briefing lands. Do not suggest `/schedule`: it runs
+in the cloud on a fresh clone, where neither exists. This plugin does not ship a
+scheduler of its own; it provides the briefing and leaves the timing to yours.
 
 ## Constraints
 

@@ -10,11 +10,6 @@
       "description": "Google Apps Script deployment management with clasp"
     },
     {
-      "name": "broad-review",
-      "source": "./plugins/broad-review",
-      "description": "Custom coding standards code review with local file output"
-    },
-    {
       "name": "easter-egg",
       "source": "./plugins/easter-egg",
       "description": "Plant delightful easter eggs in your codebase"
@@ -182,7 +177,7 @@
     {
       "name": "4ldk",
       "source": "./plugins/4ldk",
-      "description": "A standard architecture for solo-developed products — a layered backend (Service Layer and Repository) under onion-style inward dependencies, thin entry points that all share one services layer, and views sorted by a single question — so Claude lays out a new project's skeleton and places each new file without the structure being explained again; scaffold the skeleton, and check an existing tree for violations."
+      "description": "A standard architecture for solo-developed products — a layered backend (Service Layer and Repository) under onion-style inward dependencies, thin entry points that all share one services layer, and views sorted by a single question — so Claude lays out a new project's skeleton and places each new file without the structure being explained again; scaffold the skeleton with a REVIEW.md that makes /code-review check the rules, and check an existing tree for violations."
     },
     {
       "name": "risk-reward-lab",
@@ -206,9 +201,10 @@
     }
   ],
   "renames": {
-    "myrule-review": "broad-review",
+    "myrule-review": null,
     "team-review-fix": "parallel-fix",
     "claude-rpg": "adventurer",
-    "my-favorite-mcp": null
+    "my-favorite-mcp": null,
+    "broad-review": null
   }
 }

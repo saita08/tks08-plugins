@@ -21,18 +21,18 @@ It returns an object with:
 - `log_path` — where the event log lives.
 - `rotated` — non-null if the log exceeded 10MB and was archived this run. If set, mention it once so the user knows older events moved aside.
 - `installed_plugins` — plugins known to be installed (from settings' enabledPlugins and the on-disk cache).
-- `components` — the skills and commands each installed plugin ships: `{plugin, type, name}`.
-- `firings` — per-name aggregates from the log: `{event, name, count, last, projects}`. `event` is `command` or `skill`; `name` is the slash-command token (like `/foo:bar`) or the skill name.
+- `components` — the skills and commands each installed plugin ships, already matched against the log: `{plugin, type, name, count, last, bare}`. `count` is 0 and `last` is null for one that never fired. `bare` counts log entries with the short name alone, which may belong to a built-in or another command of the same name.
+- `firings` — per-name aggregates from the log: `{event, name, count, last, projects}`. `event` is `command` or `skill`; `name` is the slash-command token (like `/foo:bar`) or the skill name as it was called (`foo:bar` for a plugin skill).
 
 If the aggregator returns an `error`, or `firings` is empty and `installed_plugins` is empty, the log has not collected anything yet. Say so plainly — the loggers only start recording once the plugin is installed and used — and stop. Do not invent numbers.
 
 ## 2. Cross-reference fired against installed
 
-Build the report by matching what fired against the full inventory:
+Build the report from the counts in `components`; the script has matched every form a name takes in the log, so do not match names again. When a component has `count` 0 but `bare` above 0, say that it may have been used under its short name instead of calling it never fired:
 
-- For each installed plugin, sum the firings of its components. A plugin whose every component has zero firings is the headline finding: installed but never once alive.
-- List, per plugin, each skill and command with its firing count and `last` date. Skill firings match on the skill `name`; command firings match on the slash-command token, which for a plugin command looks like `/<plugin>:<name>`.
-- Call out the **never fired** set explicitly and first — the components present in `components` that have no matching entry in `firings`. This is what the user cannot see any other way.
+- For each installed plugin, sum the firings of its components. A plugin whose every component has `count` and `bare` at 0 is the headline finding: installed but never once alive.
+- List, per plugin, each skill and command with its `count` and `last` date.
+- Call out the **never fired** set explicitly and first — the components whose `count` and `bare` are both 0. This is what the user cannot see any other way.
 - Where a firing name has no matching installed component (an ad-hoc skill, or a plugin no longer installed), still report it under a short "seen in the log but not currently installed" note, rather than dropping it.
 
 Keep counts honest. The log only holds slash-command uses and skill firings — it does not see plugins whose value is a hook or an agent, so absence from the log is not proof a plugin is idle, only that its *skills and commands* never fired. Say this where it matters.

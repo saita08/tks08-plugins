@@ -1,7 +1,7 @@
 ---
 description: Muster the shikigami — list every familiar on active duty and show each one's latest report, so their unseen work becomes visible at a glance.
 argument-hint: "[名（省略時は全員を招集）]"
-allowed-tools: Read, Glob, Grep
+allowed-tools: Read, Glob, Grep, CronList
 ---
 
 # Muster the Shikigami
@@ -20,6 +20,6 @@ For every shikigami in the register, read the tail of its report file at `~/.cla
 
 ## Step 3 — Present the roll
 
-For each shikigami, show: its name, its duty in one line, its schedule, whether it is truly scheduled or dormant, and its latest report entry. Lead with anything that wants the user's attention — a proposal a shikigami has raised and is waiting on, a familiar that has gone silent, one that has flagged its own dismissal. A muster that buries the one report that needed action under routine all-clear entries has failed at its one job.
+For each shikigami, show: its name, its duty in one line, its schedule, whether it is truly scheduled or dormant, which scheduler holds it and until when, and its latest report entry. For a dormant one, add that this command cannot see whether the user has registered it by hand since. A familiar held by `CronCreate` lives only in the session that summoned it and at most 30 days; when `CronList` does not show the job here, say that it fires only while the session on its entry is open, and not at all once 30 days have passed. Lead with anything that wants the user's attention — a proposal a shikigami has raised and is waiting on, a familiar that has gone silent, one that has flagged its own dismissal. A muster that buries the one report that needed action under routine all-clear entries has failed at its one job.
 
 Then stop. Muster reads and reports; it does not act on what the familiars found. Acting on a proposal is the user's move to make, with their approval, after they have seen it.

@@ -197,7 +197,7 @@ description: <What the procedure does>. Use when <the moment it begins>. Trigger
 The rule these steps serve: [<docs page>](../../../docs/<page>.md).
 ```
 
-Add `disable-model-invocation: true` to the frontmatter when the procedure publishes, deletes, sends, or otherwise reaches outside the working tree; its moment is then chosen by a person. A procedure that only a person would start, and that Claude should never start unasked, takes the same line. Add `allowed-tools` naming only the tools the steps actually use.
+Add `disable-model-invocation: true` to the frontmatter when the procedure publishes, sends, or otherwise reaches outside the working tree, or deletes what git cannot restore without showing the owner the list first; its moment is then chosen by a person. A procedure that only a person would start, and that Claude should never start unasked, takes the same line. Add `allowed-tools` naming only the tools the steps actually use.
 
 ### A trigger by place — `.claude/rules/<topic>.md`
 

@@ -64,7 +64,7 @@ const angles = [
   'Optimize for what happens when things go wrong.',
   'Optimize for speed and resource use under real load.',
   'Optimize for the person on the other end of this code.',
-  'Question the frame — try the approach the others would reject.'
+  'Question the frame — try the approach conventional wisdom would reject.'
 ];
 
 phase('Generate');
@@ -73,12 +73,21 @@ const attempts = await parallel(
   Array.from({ length: N }, (_, i) => () =>
     agent(
       `Task: ${args.task}\n\nApproach: ${angles[i]}\n` +
-      `You are the only one working on this. Produce a real diff in your worktree.`,
+      `You are the only one working on this. Produce a real diff in your worktree. ` +
+      `End your reply with the worktree's absolute path and the complete diff, new files included.`,
       { label: `universe-${i + 1}`, phase: 'Generate', isolation: 'worktree' }
     )
   )
 );
-const live = attempts.filter(Boolean);
+// Name each attempt before filtering, so a failed one does not rename the rest.
+const live = attempts
+  .map((text, i) => ({ id: `universe-${i + 1}`, text }))
+  .filter((a) => a.text);
+if (live.length === 0) {
+  log('Every attempt failed. There is nothing to judge.');
+  return { scores: [], synthesis: null, attempts: [] };
+}
+const attemptText = live.map((a) => `${a.id}:\n${a.text}`).join('\n\n');
 
 phase('Judge');
 const lenses = [
@@ -89,8 +98,7 @@ const lenses = [
 const verdicts = await parallel(
   lenses.map(([name, question]) => () =>
     agent(
-      `Score each attempt through one lens only: ${question}\n\nAttempts:\n` +
-      live.map((a, i) => `universe-${i + 1}:\n${a}`).join('\n\n'),
+      `Score each attempt through one lens only: ${question}\n\nAttempts:\n${attemptText}`,
       {
         label: `judge-${name}`,
         phase: 'Judge',
@@ -117,13 +125,20 @@ const verdicts = await parallel(
   )
 );
 
+// parallel() keeps the order of its input, so each verdict belongs to its lens.
+const scores = lenses.map(([lens], i) => ({ lens, scores: verdicts[i]?.scores ?? null }));
+
 phase('Synthesize');
 const synthesis = await agent(
-  `Winner and runners-up below, with their scores. Take the winner as the base ` +
+  `Task: ${args.task}\n\nPick the winner: the attempt that best balances the three lenses, ` +
+  `never one that fails correctness. Name it and its worktree, take it as the base, ` +
   `and propose specific grafts from the runners-up — name each graft and its source universe. ` +
-  `Do not blend; graft.\n\n${JSON.stringify(verdicts)}`,
+  `Do not blend; graft.\n\nScores:\n${JSON.stringify(scores)}\n\nAttempts:\n${attemptText}`,
   { label: 'synthesize', phase: 'Synthesize' }
 );
+
+// What the script returns is what the caller can report; log() only shows progress.
+return { scores, synthesis, attempts: live };
 ```
 
 ## Budget-linked scaling

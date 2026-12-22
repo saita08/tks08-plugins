@@ -44,7 +44,11 @@ const enumeration = await agent(
   }
 );
 
-const targets = enumeration?.targets ?? [];
+if (!enumeration) {
+  log('The target list could not be built. Nothing was migrated.');
+  return { error: 'enumeration failed' };
+}
+const targets = enumeration.targets ?? [];
 log(`Enumerated ${targets.length} targets to migrate.`);
 
 // Scale to the budget: each target is a full agent in a worktree.
@@ -63,12 +67,15 @@ const results = await pipeline(
   (target) =>
     agent(
       `In your isolated worktree, apply this change to ${target}:\n${args.change}\n` +
-      `Make only this change. Preserve everything else. Produce a real diff.`,
+      `Make only this change. Preserve everything else. Produce a real diff. ` +
+      `End your reply with the absolute path of your worktree.`,
       { label: `convert`, phase: 'Convert', isolation: 'worktree' }
     ),
+  // A failed conversion leaves nothing to verify.
   (converted, target) =>
-    agent(
-      `The migration of ${target} is done. Verify: ${args.verify ?? 'the file still parses and its tests pass'}.\n` +
+    converted && agent(
+      `The migration of ${target} is done, in the worktree whose path ends the report below. ` +
+      `Check the file there; the main checkout still holds the old version. Verify: ${args.verify ?? 'the file still parses and its tests pass'}.\n` +
       `Report whether it converted cleanly or needs a human, and why.\n\n${converted}`,
       {
         label: `verify`,
@@ -77,10 +84,11 @@ const results = await pipeline(
           type: 'object',
           properties: {
             target: { type: 'string' },
+            worktree: { type: 'string' },
             clean: { type: 'boolean' },
             note: { type: 'string' }
           },
-          required: ['target', 'clean', 'note']
+          required: ['target', 'worktree', 'clean', 'note']
         }
       }
     )
@@ -89,6 +97,9 @@ const results = await pipeline(
 const clean = results.filter((r) => r && r.clean);
 const needsHuman = results.filter((r) => r && !r.clean);
 log(`Migration: ${clean.length} clean, ${needsHuman.length} need a human.`);
+// A target whose agent failed comes back as null; name it instead of losing it.
+const failed = batch.filter((_, i) => !results[i]);
+return { clean, needsHuman, failed, notRun: targets.slice(batch.length) };
 ```
 
 Worktree isolation is what makes the parallel conversion safe: every target's agent edits its own copy of the tree, so two agents touching neighboring files never trip over each other's half-written changes. The verify stage runs per target rather than as a final barrier, so the report tells you exactly which files converted cleanly and which need a human, without one hard file holding up the news about the easy ones.

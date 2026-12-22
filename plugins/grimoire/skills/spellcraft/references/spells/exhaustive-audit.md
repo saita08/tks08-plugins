@@ -31,6 +31,8 @@ const maxRounds = args.maxRounds ?? 4;
 const lens = args.lens ?? 'correctness and security';
 
 const found = [];
+let unverified = [];
+let complete = false; // true only when a full round comes back dry
 
 for (let round = 1; round <= maxRounds; round++) {
   phase('Audit');
@@ -42,7 +44,7 @@ for (let round = 1; round <= maxRounds; round++) {
       agent(
         `Audit ${scope} for ${lens}. Hunt adversarially for defects.\n` +
         `These findings are already known — do not repeat them, find what they missed:\n` +
-        (found.length ? found.map((f) => `- ${f.claim}`).join('\n') : '(none yet)'),
+        (found.length + unverified.length ? [...found, ...unverified].map((f) => `- ${f.claim}`).join('\n') : '(none yet)'),
         {
           label: `reviewer-${round}-${r}`,
           phase: 'Audit',
@@ -69,12 +71,23 @@ for (let round = 1; round <= maxRounds; round++) {
     )
   );
 
-  const fresh = reviewers
-    .filter(Boolean)
-    .flatMap((r) => r.findings ?? []);
+  // A claim whose skeptic failed last round gets another one.
+  const fresh = [
+    ...unverified,
+    ...reviewers.filter(Boolean).flatMap((r) => r.findings ?? [])
+  ];
+  unverified = [];
+
+  // A round whose reviewers all failed says nothing about the target.
+  if (!reviewers.some(Boolean)) {
+    unverified = fresh;
+    log(`Round ${round}: every reviewer failed. The audit is incomplete.`);
+    break;
+  }
 
   if (fresh.length === 0) {
-    log(`Round ${round} came back dry. The target is exhausted.`);
+    complete = reviewers.every(Boolean);
+    log(`Round ${round} came back dry${complete ? '. The target is exhausted.' : ', but some agents failed. The audit is incomplete.'}`);
     break;
   }
 
@@ -100,15 +113,19 @@ for (let round = 1; round <= maxRounds; round++) {
             required: ['claim', 'real', 'reasoning']
           }
         }
-      )
+      ),
+    // Keep the location and severity the reviewer gave.
+    (verdict, f) => verdict && { ...f, ...verdict, claim: f.claim }
   );
 
   const real = confirmed.filter((c) => c && c.real);
   found.push(...real);
+  unverified = fresh.filter((_, i) => !confirmed[i]);
   log(`Round ${round}: ${fresh.length} raised, ${real.length} confirmed real.`);
 }
 
 log(`Audit complete. ${found.length} confirmed findings across all rounds.`);
+return { complete, findings: found, unverified };
 ```
 
 The adversarial split is deliberate: the reviewers hunt and the skeptic confirms, so a reviewer's false positive does not enter the record and does not get counted as progress toward "dry". A round is dry when the hunters find nothing new to raise, not when the skeptic rejects everything — those are different states, and only the first ends the loop.

@@ -1,5 +1,5 @@
 {
-  "description": "mission-control notify hook — on stop, post the session's actual outcome to Slack, but only when a webhook is configured; otherwise stay completely silent",
+  "description": "mission-control notify hook — each time Claude finishes a response, post what it actually did to Slack, but only when a webhook is configured; otherwise stay completely silent",
   "hooks": {
     "Stop": [
       {

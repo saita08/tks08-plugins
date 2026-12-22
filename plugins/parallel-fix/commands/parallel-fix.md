@@ -1,7 +1,7 @@
 ---
 allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Skill, Agent, SendMessage, TaskStop, AskUserQuestion
 description: Fix review feedback by delegating to an agent team. Splits issues by file, each agent investigates, plans, and implements.
-argument-hint: <review issues text or file path> (or omit to enter interactively)
+argument-hint: <review issues text or file path> (or omit to use the latest review, or run one)
 ---
 
 Fix review feedback using a coordinated agent team. You act as the fellow, which is the role this session occupies for the duration of the run. The fellow coordinates teammates and reviews their plans, and does not write source code itself — C-1 in the principles file explains why this constraint is structural rather than stylistic.
@@ -18,18 +18,22 @@ If arguments are provided:
 - If the argument looks like a file path (contains `/` or `.md`), read the file to get review issues
 - Otherwise, treat the argument text as the review issues directly
 
-If no arguments:
-- Ask the user: "Please provide the review feedback to address. You can paste the text directly or provide a file path."
+If no arguments, look for `.claude/parallel-fix.local.md` first. A ledger there means an unfinished run, so settle the resume-or-discard question of Step 5 now; on a resume, take the issues from where the ledger keeps them and start no review.
+
+Otherwise take the feedback from a review of the current branch:
+1. If this conversation already holds the findings of a code review of this branch that have not been fixed yet, use the latest ones.
+2. Otherwise run the review now: invoke the `code-review` skill with the Skill tool, passing `--max-findings all` and no target. It reviews the branch's commits and the uncommitted changes to tracked files. Wait for its findings; do not start fixing from a partial result. If it cannot run, say why and ask the user to paste the feedback or give a file path.
+3. Write the findings to `notes/code-review-<branch>.md`, with every `/` in the branch name replaced by `-`, creating `notes/` if needed. Give each finding its number, file, line, severity, the problem, and what goes wrong because of it, in the language the project's documentation uses. When a file of that name exists, add `-2`, `-3` and so on instead of overwriting it. This is the user's record of what was fixed and why; leave it uncommitted.
+4. If the review found nothing, say so and stop. There is no team to form.
 
 Parse the issues to extract:
 - Issue description
 - File path and line number (if mentioned)
-- Category or severity (if mentioned)
-- Confidence score (if mentioned)
+- Category, severity or confidence (if mentioned)
 
 Per C-3, all parsed issues become fix targets regardless of their nature, confidence, or section label.
 
-Deliverable: the list of extracted fix targets — each issue and the file it touches. The list itself is the result the user receives; the principle that made every issue a target is the fellow's own reasoning behind it.
+Deliverable: the list of extracted fix targets — each issue and the file it touches. When the findings were written to a file, name the file with it. The list itself is the result the user receives; the principle that made every issue a target is the fellow's own reasoning behind it.
 
 ### 2. Preconditions
 
@@ -46,13 +50,13 @@ If an issue does not mention a specific file, use Glob and Grep to identify the 
 Present the grouping to the user in a summary table:
 
 ```
-| File | Issues | Confidence | Teammate |
-|------|--------|------------|----------|
-| src/api.ts | #1 (conf:85), #2 (conf:60) | mixed | Teammate A |
-| src/utils.ts | #3 (conf:45) | low | Teammate B |
+| File | Issues | Severity | Teammate |
+|------|--------|----------|----------|
+| src/api.ts | #1, #2 | important, nit | Teammate A |
+| src/utils.ts | #3 | nit | Teammate B |
 ```
 
-Include confidence scores so the user can see what is being addressed — but per C-3, all rows are fix targets.
+Show whatever severity or confidence the feedback carries, so the user can see what is being addressed — but per C-3, all rows are fix targets.
 
 Deliverable: the single grouping table. The table is the result; the Glob and Grep the fellow ran to place an unlabeled issue are how it built the table.
 
@@ -73,14 +77,15 @@ Before creating the team, confirm:
 - Task split is file-based, not issue-based (C-4).
 - No two teammates will modify the same file (C-4).
 - Cross-cutting concerns are resolved (C-6).
+- The target files carry no uncommitted changes of the user's: run `git status --porcelain -- <files>`. A teammate's path-limited commit takes a file's whole content from the working tree, so such changes would land in a fix commit. Show them and ask whether to commit them first, or to include them. On a resume, changes the ledger assigns to a teammate are the earlier run's own work and need no question.
 - No teammate from an earlier run is still standing (C-20): read `~/.claude/teams/session-{first segment of $CLAUDE_CODE_SESSION_ID}/config.json` and confirm its `members` array holds only the lead. If it lists anyone else, an earlier run in this session ended without its stand-down — surface those teammates to the user and ask whether to stand them down under the Step 10 procedure or to abort. Dispatch nothing until only the lead remains.
-- No ledger from an earlier run remains (C-20): if `.claude/parallel-fix.local.md` exists, an earlier run, in this session or another, stopped before its report. Show the user what it records and ask whether to resume from it or discard it. To discard is to remove the file with the cleanup script (Step 12) and continue as a fresh run: the earlier run's commits stay in history, outside the range this run will simplify. To resume is to adopt the ledger as this run's own, which Steps 6 and 7 then follow. The ledger holds issue numbers, not their text, and the text comes from this invocation's input, so resuming fits only when this run was given the same review feedback the ledger was opened for; say so when asking.
+- No ledger from an earlier run remains (C-20): if `.claude/parallel-fix.local.md` exists, an earlier run, in this session or another, stopped before its report. Show the user what it records and ask whether to resume from it or discard it. To discard is to remove the file with the cleanup script (Step 12) and continue as a fresh run: the earlier run's commits stay in history, outside the range this run will simplify. To resume is to adopt the ledger as this run's own, which Steps 6 and 7 then follow. The ledger names the findings file or holds the issue list itself, so a resume takes the issues from there. If this invocation brought different feedback, say so when asking: that feedback needs a run of its own.
 
 Both of these checks see only a run that was left unfinished. A run that reported cleanly stood its team down and deleted its ledger (Step 12), so a prompt that re-fires afterwards against the same feedback passes both and dispatches a second team. Nothing in this step catches that case; the only guard is never scheduling such a prompt in the first place (C-19).
 
 ### 6. Record the Starting Commit and Open the Ledger
 
-Before any teammate writes to the repository, run `git rev-parse HEAD` and write the hash into the run's ledger, together with one row per file group: the teammate's name, its files, its issue numbers, and its state. The ledger is the fellow's record of what has already been handled (C-22). It is the fellow's working file, not source code, so keeping it does not touch C-1.
+Before any teammate writes to the repository, run `git rev-parse HEAD` and write the hash into the run's ledger, together with one row per file group: the teammate's name, its files, its issue numbers, and its state. The issue numbers mean nothing without their text, so record where it is: the path when the feedback came from a file, and otherwise the numbered issue list itself, each with its file and problem. The ledger is the fellow's record of what has already been handled (C-22). It is the fellow's working file, not source code, so keeping it does not touch C-1.
 
 The ledger is `.claude/parallel-fix.local.md` at the repository root (create `.claude/` if needed). It belongs to the project for as long as the run is alive, where the user can open it and see where the run stands. It shows as an untracked file in `git status`; it stays out of every commit because every commit in a run names its paths (C-15), and the run removes it at the end (Step 12).
 
@@ -133,7 +138,15 @@ A staging incident means a commit contains files outside its author's assigned s
 
 1. Stop every teammate that could still write to the index with TaskStop, by name — not only the ones involved. Unlike a message, a stop is an interrupt: the teammate's turn ends, the command it was running is killed, and it leaves the team's `members`.
 2. With all of them stopped, read `git status` and `git log`. Nothing can move underneath the recovery now. A stop can land mid-edit; a half-finished change in the working tree belongs to the teammate the ledger assigns that file to, and stays where it is.
-3. Choose the recovery method by what the history allows. If no commits have been built on top of the bad one, prefer `git reset --soft HEAD^` and re-commit with correct staging. If subsequent commits exist that cannot be cleanly recreated, use `git rebase -i <commit>^` with `reword` to make the message match the actual contents — this preserves history and carries no merge-conflict risk.
+3. Choose the recovery method by what the history allows. If no commits have been built on top of the bad one, prefer `git reset --soft HEAD^` and re-commit with correct staging. If subsequent commits exist that cannot be cleanly recreated, reword the bad commit so that its message matches the actual contents. No file changes, so there is no merge-conflict risk. The Bash tool has no interactive editor, so write the new message to `<git dir>/reword-msg`, where `<git dir>` is the absolute path `git rev-parse --absolute-git-dir` prints, and hand git both of its editors as commands; `--autostash` carries the teammates' uncommitted edits across:
+
+   ```bash
+   GIT_SEQUENCE_EDITOR="perl -pi -e 's/^(pick|p) /reword / if \$. == 1'" \
+   GIT_EDITOR="cp '<git dir>/reword-msg'" \
+   git rebase -i --autostash <commit>^
+   ```
+
+   Then remove `reword-msg`. If the rebase stops, run `git rebase --abort` and take it to the user. When it succeeds, the bad commit and every commit after it have new hashes: read them from `git log` and correct the ledger rows that record the old ones.
 4. After recovery, message each stopped teammate by name. The message brings the teammate back with its conversation intact. Tell it that it was stopped mid-work, what the new `HEAD` is, and to re-observe its position with `git log -1` and `git status` before resuming, per C-17. Record the incident and each restart in the ledger.
 
 ### 9. Verify Outcomes

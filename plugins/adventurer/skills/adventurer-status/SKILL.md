@@ -15,7 +15,7 @@ of unlocking nothing in silence or making a value up.
 
 Read the reference files as you need them; do not load them all up front.
 
-- `references/achievements.md` — the ~20 achievements, each with its exact,
+- `references/achievements.md` — the 22 achievements, each with its exact,
   data-decidable condition and which field it reads. This is the source of
   truth for judging.
 - `references/status-display.md` — how to turn the judged set into the rank and
